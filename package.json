@@ -1,12 +1,13 @@
+
 {
-  "name": "pin-studio-web-alpha05",
-  "version": "0.5.0",
+  "name": "pin-studio-web-alpha06",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vercel dev"
   },
   "dependencies": {
-    "@vercel/blob": "^1.1.1"
+    "@vercel/blob": "^2.5.0"
   }
 }
