@@ -1,0 +1,1 @@
+import {fresh,api,json} from "./_lib.js";export default async function(req,res){try{const s=await fresh(req,res);if(!s)return json(res,401,{error:"Pinterest 계정을 연결하세요."});const d=await api("/boards?page_size=100",s.access_token);json(res,200,{items:d.items||[]});}catch(e){json(res,e.status||500,{error:e.message});}}

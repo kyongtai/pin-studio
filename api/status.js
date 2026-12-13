@@ -1,0 +1,1 @@
+import {fresh,json} from "./_lib.js";export default async function(req,res){try{const s=await fresh(req,res);json(res,200,{connected:!!s?.access_token,scopes:s?.scope||""});}catch(e){json(res,401,{connected:false,error:e.message});}}
