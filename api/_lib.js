@@ -1,7 +1,10 @@
+
 import crypto from "node:crypto";
 const C="pin_studio_session", S="pin_studio_state";
 const app=()=> (process.env.APP_URL||"").replace(/\/$/,"");
-export const redirectUri=()=>`${app()}/api/oauth/callback`;
+
+export const redirectUri=()=>`${app()}/api/auth/pinterest/callback`;
+
 function key(){const s=process.env.SESSION_SECRET;if(!s||s.length<32)throw Error("SESSION_SECRET must be at least 32 characters");return crypto.createHash("sha256").update(s).digest();}
 function seal(v){const iv=crypto.randomBytes(12),c=crypto.createCipheriv("aes-256-gcm",key(),iv),b=Buffer.concat([c.update(JSON.stringify(v)),c.final()]);return Buffer.concat([iv,c.getAuthTag(),b]).toString("base64url");}
 function unseal(v){try{const b=Buffer.from(v,"base64url"),d=crypto.createDecipheriv("aes-256-gcm",key(),b.subarray(0,12));d.setAuthTag(b.subarray(12,28));return JSON.parse(Buffer.concat([d.update(b.subarray(28)),d.final()]).toString());}catch{return null;}}
