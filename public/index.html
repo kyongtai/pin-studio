@@ -1,15 +1,360 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f0e8"><title>Pin Studio</title><style>
-:root{--bg:#f4f0e8;--paper:#fffdf8;--ink:#24231f;--muted:#77736b;--line:#ded8cc;--accent:#344b42;--soft:#e9eee8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:760px;margin:auto;padding:22px 15px 45px}header{display:flex;justify-content:space-between;margin-bottom:25px}.brand{font-size:23px;font-weight:800}.ver{font-size:11px;border:1px solid var(--line);padding:5px 8px;color:var(--muted)}h1{font-size:26px;margin:0 0 6px}.sub{color:var(--muted);font-size:14px;margin:0 0 20px}.panel{background:var(--paper);border:1px solid var(--line);padding:17px;margin:14px 0}h2{font-size:15px;margin:0 0 12px}label{display:block;font-size:12px;font-weight:700;margin:13px 0 6px}input,textarea,select{width:100%;border:1px solid var(--line);padding:12px;background:white;font:inherit;font-size:14px;border-radius:0}textarea{min-height:85px;resize:vertical}.upload{position:relative;text-align:center;padding:22px;border:1.5px dashed #aaa395;background:#faf8f2}.upload input{position:absolute;inset:0;opacity:0;height:100%}#preview{display:none;max-width:100%;max-height:420px;object-fit:contain;margin:14px auto}.status{font-size:12px;padding:10px;background:var(--soft);color:var(--accent);margin-top:10px;line-height:1.5}.bad{background:#f8e9e5;color:#8a3527}button{width:100%;padding:14px;border:0;background:var(--accent);color:white;font-size:14px;font-weight:700;margin-top:10px}button.light{background:#e7e2d8;color:var(--ink)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}@media(max-width:520px){main{padding:17px 12px}.panel{padding:14px}.grid{grid-template-columns:1fr}}</style></head><body><main>
-<header><div class="brand">Pin Studio</div><div class="ver">WEB · ALPHA 05</div></header><h1>Pinterest 게시물 만들기</h1><p class="sub">이미지를 올리고 Pinterest 보드에 직접 게시합니다.</p>
-<section class="panel"><h2>01 · Pinterest 계정</h2><div id="conn" class="status">연결 상태 확인 중</div><div class="grid"><button id="connect">Pinterest 계정 연결</button><button id="logout" class="light">연결 해제</button></div><button id="reload" class="light">보드 목록 새로고침</button><label for="board">게시할 보드</label><select id="board"><option value="">계정을 연결하세요</option></select></section>
-<section class="panel"><h2>02 · 이미지</h2><label class="upload">이미지 선택 · JPG / PNG / WEBP · 최대 15MB<input id="photo" type="file" accept="image/jpeg,image/png,image/webp,image/*"></label><img id="preview" alt="미리보기"><div id="filemsg" class="status">이미지를 선택하지 않았습니다.</div></section>
-<section class="panel"><h2>03 · 게시물 정보</h2><label>Title</label><input id="title" maxlength="100" placeholder="English title"><label>Description</label><textarea id="desc" maxlength="800" placeholder="English description"></textarea><label>Alt Text</label><textarea id="alt" maxlength="500" placeholder="Describe the image"></textarea><label>Destination Link</label><input id="link" type="url" value="https://kyungtai.redbubble.com"><p class="hint">AI 이미지 분석 자동 작성과 예약 게시 기능은 아직 미포함입니다. Pinterest 게시 시 선택한 이미지는 Vercel Blob에 공개 URL로 업로드됩니다.</p><button id="publish">Pinterest에 지금 게시</button><div id="result" class="status" style="display:none"></div></section>
-<p class="hint">실제 사용 전 Vercel 배포, Blob 저장소 연결, Pinterest Redirect URI 등록 및 환경변수 설정이 필요합니다.</p></main><script>
-const $=id=>document.getElementById(id);let file=null,url=null;function msg(el,t,b=false){el.textContent=t;el.className="status"+(b?" bad":"")}
-async function boards(){try{const r=await fetch("/api/boards"),d=await r.json();if(!r.ok)throw Error(d.error);$("board").innerHTML='<option value="">보드 선택</option>'+d.items.map(x=>`<option value="${x.id}">${String(x.name).replace(/[&<>"]/g,"")}</option>`).join("")}catch(e){msg($("conn"),e.message,true)}}
-async function status(){try{const r=await fetch("/api/status"),d=await r.json();msg($("conn"),d.connected?"Pinterest 연결됨":"Pinterest 미연결",!d.connected);if(d.connected)await boards()}catch{msg($("conn"),"서버 연결 실패. 배포 설정을 확인하세요.",true)}}
-$("connect").onclick=()=>location.href="/api/oauth/start";$("logout").onclick=async()=>{await fetch("/api/logout");$("board").innerHTML='<option>계정을 연결하세요</option>';status()};$("reload").onclick=boards;
-$("photo").onchange=()=>{file=$("photo").files[0];if(!file)return;if(file.size>15*1024*1024){file=null;return msg($("filemsg"),"15MB 이하 이미지를 선택하세요.",true)}if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);$("preview").onload=()=>{$("preview").style.display="block";msg($("filemsg"),"이미지 미리보기 완료: "+file.name)};$("preview").onerror=()=>msg($("filemsg"),"미리보기 실패. JPG 또는 PNG로 변환하세요.",true);$("preview").src=url};
-$("publish").onclick=async()=>{if(!file)return msg($("result"),"이미지를 선택하세요.",true);if(!$("board").value)return msg($("result"),"게시할 보드를 선택하세요.",true);if(!$("title").value.trim())return msg($("result"),"제목을 입력하세요.",true);const f=new FormData();f.append("image",file);f.append("board_id",$("board").value);f.append("title",$("title").value);f.append("description",$("desc").value);f.append("alt_text",$("alt").value);f.append("link",$("link").value);$("publish").disabled=true;msg($("result"),"이미지 업로드 및 Pinterest 게시 중");$("result").style.display="block";try{const r=await fetch("/api/publish",{method:"POST",body:f}),d=await r.json();if(!r.ok)throw Error(d.error);msg($("result"),"게시 성공 · Pin ID: "+d.pin.id)}catch(e){msg($("result"),e.message,true)}finally{$("publish").disabled=false}};
-const auth=new URLSearchParams(location.search).get("auth");if(auth==="connected")history.replaceState({},"","/");if(auth==="failed")msg($("conn"),"인증 실패. Redirect URI와 권한을 확인하세요.",true);status();
-</script></body></html>
+
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f0e8">
+<title>Pin Studio</title>
+<style>
+:root{
+  --bg:#f4f0e8;--paper:#fffdf8;--ink:#24231f;
+  --muted:#77736b;--line:#ded8cc;--accent:#344b42;
+  --soft:#e9eee8
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
+main{max-width:760px;margin:auto;padding:22px 15px 45px}
+header{display:flex;justify-content:space-between;margin-bottom:25px}
+.brand{font-size:23px;font-weight:800}
+.ver{font-size:11px;border:1px solid var(--line);padding:5px 8px;color:var(--muted)}
+h1{font-size:26px;margin:0 0 6px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 20px}
+.panel{background:var(--paper);border:1px solid var(--line);padding:17px;margin:14px 0}
+h2{font-size:15px;margin:0 0 12px}
+label{display:block;font-size:12px;font-weight:700;margin:13px 0 6px}
+input,textarea,select{
+  width:100%;border:1px solid var(--line);padding:12px;
+  background:white;font:inherit;font-size:14px;border-radius:0
+}
+textarea{min-height:85px;resize:vertical}
+.upload{
+  position:relative;text-align:center;padding:22px;
+  border:1.5px dashed #aaa395;background:#faf8f2
+}
+.upload input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
+#preview{
+  display:none;max-width:100%;max-height:420px;
+  object-fit:contain;margin:14px auto
+}
+.status{
+  font-size:12px;padding:10px;background:var(--soft);
+  color:var(--accent);margin-top:10px;line-height:1.5
+}
+.bad{background:#f8e9e5;color:#8a3527}
+button{
+  width:100%;padding:14px;border:0;background:var(--accent);
+  color:white;font-size:14px;font-weight:700;margin-top:10px;cursor:pointer
+}
+button.light{background:#e7e2d8;color:var(--ink)}
+button:disabled{opacity:.5;cursor:wait}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}
+.ai-label{display:flex;justify-content:space-between;align-items:center}
+.ai-label span{font-size:10px;color:var(--accent)}
+@media(max-width:520px){
+  main{padding:17px 12px}.panel{padding:14px}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+  <div class="brand">Pin Studio</div>
+  <div class="ver">WEB · ALPHA 06</div>
+</header>
+
+<h1>Pinterest 게시물 만들기</h1>
+<p class="sub">이미지를 올리면 AI가 게시물 정보를 자동으로 작성합니다.</p>
+
+<section class="panel">
+  <h2>01 · Pinterest 계정</h2>
+  <div id="conn" class="status">연결 상태 확인 중</div>
+  <div class="grid">
+    <button id="connect">Pinterest 계정 연결</button>
+    <button id="logout" class="light">연결 해제</button>
+  </div>
+  <button id="reload" class="light">보드 목록 새로고침</button>
+  <label for="board">게시할 보드</label>
+  <select id="board">
+    <option value="">계정을 연결하세요</option>
+  </select>
+</section>
+
+<section class="panel">
+  <h2>02 · 이미지</h2>
+  <label class="upload">
+    이미지 선택 · JPG / PNG / WEBP · 최대 15MB
+    <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+  </label>
+  <img id="preview" alt="이미지 미리보기">
+  <div id="filemsg" class="status">이미지를 선택하지 않았습니다.</div>
+  <p class="hint">선택한 이미지는 AI 분석을 위해 OpenAI 서버로 전송됩니다.</p>
+  <button id="regenerate" class="light" disabled>AI 정보 다시 생성</button>
+</section>
+
+<section class="panel">
+  <h2>03 · AI 게시물 정보</h2>
+
+  <div class="ai-label">
+    <label for="title">Title</label>
+    <span>최대 100자</span>
+  </div>
+  <input id="title" maxlength="100" placeholder="AI가 영어 제목을 작성합니다.">
+
+  <div class="ai-label">
+    <label for="desc">Description</label>
+    <span>최대 800자</span>
+  </div>
+  <textarea id="desc" maxlength="800" placeholder="AI가 영어 설명을 작성합니다."></textarea>
+
+  <label for="alt">Alt Text</label>
+  <textarea id="alt" maxlength="500" placeholder="AI가 이미지 대체 텍스트를 작성합니다."></textarea>
+
+  <label for="hashtags">Hashtags</label>
+  <textarea id="hashtags" placeholder="AI가 관련 해시태그를 생성합니다."></textarea>
+
+  <label for="link">Destination Link</label>
+  <input id="link" type="url" value="https://kyungtai.redbubble.com">
+
+  <p class="hint">
+    AI가 작성한 제목, 설명, 해시태그는 게시 전에 직접 수정할 수 있습니다.
+    해시태그는 Pinterest 게시 설명 뒤에 자동으로 추가됩니다.
+  </p>
+
+  <button id="publish">Pinterest에 지금 게시</button>
+  <div id="result" class="status" style="display:none"></div>
+</section>
+
+<p class="hint">
+  Pin Studio ALPHA 06 · AI 이미지 분석 및 Pinterest 게시
+</p>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let file = null;
+let imageUrl = null;
+let generationController = null;
+let generationNumber = 0;
+
+function msg(el, text, bad = false) {
+  el.textContent = text;
+  el.className = "status" + (bad ? " bad" : "");
+}
+
+async function boards() {
+  try {
+    const r = await fetch("/api/boards");
+    const d = await r.json();
+    if (!r.ok) throw Error(d.error || "보드 목록을 불러오지 못했습니다.");
+
+    $("board").innerHTML =
+      '<option value="">보드 선택</option>' +
+      d.items.map(x =>
+        `<option value="${String(x.id).replace(/["&<>]/g, "")}">${
+          String(x.name).replace(/[&<>"]/g, "")
+        }</option>`
+      ).join("");
+
+  } catch (e) {
+    msg($("conn"), e.message, true);
+  }
+}
+
+async function status() {
+  try {
+    const r = await fetch("/api/status");
+    const d = await r.json();
+
+    msg(
+      $("conn"),
+      d.connected ? "Pinterest 연결됨" : "Pinterest 미연결",
+      !d.connected
+    );
+
+    if (d.connected) await boards();
+
+  } catch {
+    msg($("conn"), "서버 연결 실패. 배포 설정을 확인하세요.", true);
+  }
+}
+
+async function generateAI() {
+  if (!file) {
+    msg($("filemsg"), "먼저 이미지를 선택하세요.", true);
+    return;
+  }
+
+  if (generationController) generationController.abort();
+
+  generationController = new AbortController();
+  const current = ++generationNumber;
+
+  $("regenerate").disabled = true;
+  msg($("filemsg"), "AI가 이미지를 분석하고 게시물 정보를 작성하고 있습니다.");
+
+  const form = new FormData();
+  form.append("image", file);
+
+  try {
+    const r = await fetch("/api/generate", {
+      method: "POST",
+      body: form,
+      signal: generationController.signal
+    });
+
+    const d = await r.json();
+
+    if (!r.ok) throw Error(d.error || "AI 생성에 실패했습니다.");
+    if (current !== generationNumber) return;
+
+    $("title").value = d.title || "";
+    $("desc").value = d.description || "";
+    $("alt").value = d.alt_text || "";
+
+    $("hashtags").value = (d.hashtags || [])
+      .map(tag => "#" + String(tag).replace(/^#+/, ""))
+      .join(" ");
+
+    msg($("filemsg"), "AI 분석 완료 · 제목, 설명, Alt Text, 해시태그 생성 완료");
+  } catch (e) {
+    if (e.name === "AbortError") return;
+    if (current !== generationNumber) return;
+    msg($("filemsg"), e.message, true);
+  } finally {
+    if (current === generationNumber) {
+      $("regenerate").disabled = !file;
+    }
+  }
+}
+
+$("connect").onclick = () => {
+  location.href = "/api/oauth/start";
+};
+
+$("logout").onclick = async () => {
+  await fetch("/api/logout");
+  $("board").innerHTML = '<option>계정을 연결하세요</option>';
+  status();
+};
+
+$("reload").onclick = boards;
+$("regenerate").onclick = generateAI;
+
+$("photo").onchange = () => {
+  const selected = $("photo").files[0];
+  if (!selected) return;
+
+  if (selected.size > 15 * 1024 * 1024) {
+    $("photo").value = "";
+    file = null;
+    $("regenerate").disabled = true;
+    return msg($("filemsg"), "15MB 이하 이미지를 선택하세요.", true);
+  }
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(selected.type)) {
+    $("photo").value = "";
+    file = null;
+    $("regenerate").disabled = true;
+    return msg($("filemsg"), "JPG, PNG, WEBP 이미지만 지원합니다.", true);
+  }
+
+  if (generationController) generationController.abort();
+  generationNumber++;
+
+  file = selected;
+
+  if (imageUrl) URL.revokeObjectURL(imageUrl);
+  imageUrl = URL.createObjectURL(file);
+
+  $("title").value = "";
+  $("desc").value = "";
+  $("alt").value = "";
+  $("hashtags").value = "";
+
+  $("preview").onload = () => {
+    $("preview").style.display = "block";
+  };
+
+  $("preview").onerror = () => {
+    msg($("filemsg"), "이미지 미리보기에 실패했습니다.", true);
+  };
+
+  $("preview").src = imageUrl;
+
+  $("regenerate").disabled = false;
+  generateAI();
+};
+
+$("publish").onclick = async () => {
+  if (!file) {
+    return msg($("result"), "이미지를 선택하세요.", true);
+  }
+
+  if (!$("board").value) {
+    return msg($("result"), "게시할 보드를 선택하세요.", true);
+  }
+
+  if (!$("title").value.trim()) {
+    return msg($("result"), "제목을 입력하세요.", true);
+  }
+
+  const description = [
+    $("desc").value.trim(),
+    $("hashtags").value.trim()
+  ].filter(Boolean).join("\n\n").slice(0, 800);
+
+  const form = new FormData();
+  form.append("image", file);
+  form.append("board_id", $("board").value);
+  form.append("title", $("title").value);
+  form.append("description", description);
+  form.append("alt_text", $("alt").value);
+  form.append("link", $("link").value);
+
+  $("publish").disabled = true;
+  msg($("result"), "이미지 업로드 및 Pinterest 게시 중");
+  $("result").style.display = "block";
+
+  try {
+    const r = await fetch("/api/publish", {
+      method: "POST",
+      body: form
+    });
+
+    const d = await r.json();
+
+    if (!r.ok) throw Error(d.error || "게시 실패");
+
+    msg($("result"), "게시 성공 · Pin ID: " + d.pin.id);
+
+  } catch (e) {
+    msg($("result"), e.message, true);
+  } finally {
+    $("publish").disabled = false;
+  }
+};
+
+const auth = new URLSearchParams(location.search).get("auth");
+
+if (auth === "connected") {
+  history.replaceState({}, "", "/");
+}
+
+if (auth === "failed") {
+  msg($("conn"), "인증 실패. Redirect URI와 권한을 확인하세요.", true);
+}
+
+status();
+</script>
+</body>
+</html>
