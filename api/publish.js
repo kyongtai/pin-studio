@@ -140,14 +140,15 @@ export default async function handler(req, res) {
     // Vercel Blob 업로드
     // OIDC 인증 사용: token 옵션을 지정하지 않음
     const blob = await put(
-      `pins/${Date.now()}-${safeName}`,
-      file.data,
-      {
-        access: "public",
-        contentType: file.type,
-        addRandomSuffix: true
-      }
-    );
+  `pins/${Date.now()}-${safeName}`,
+  file.data,
+  {
+    access: "public",
+    contentType: file.type,
+    addRandomSuffix: true,
+    token: process.env.PUBLIC_BLOB_READ_WRITE_TOKEN
+  }
+);
 
     // Pinterest 게시 데이터
     const payload = {
