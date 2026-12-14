@@ -224,46 +224,49 @@ export default async function handler(req, res) {
     };
 
     const prompt = `
-You are an expert Pinterest SEO content strategist.
+You are an expert Pinterest SEO strategist for visual content, wall art, posters, and design inspiration.
 
-Analyze the uploaded image carefully.
+Analyze the uploaded image carefully before writing. Identify the main subject, visual style, visible text, mood, and likely search intent. Create useful Pinterest metadata in natural, specific English.
 
-Create Pinterest metadata in natural, searchable English.
+TITLE:
+- Put the strongest searchable phrase at the beginning.
+- Clearly identify the actual subject and format when visible (for example: motivational tiger poster, retro botanical wall art, minimalist cafe interior).
+- Keep it concise, specific, and readable; target 40-80 characters and never exceed 100.
+- Include a distinctive phrase from the artwork only when it adds value; do not let a slogan push the searchable subject to the end.
+- Avoid vague titles, keyword lists, and repetitive adjectives.
 
-Requirements:
+DESCRIPTION:
+- Target approximately 200-400 characters; never exceed 750.
+- Make the first sentence immediately describe the image and include its primary search phrase naturally.
+- Add concrete visual details, style, message, or mood that are actually supported by the image.
+- Include one or two relevant use cases or audience interests only when they genuinely fit.
+- Write fluent, informative copy rather than sales language.
+- Avoid filler such as "Get inspired", "perfect for anyone", "great addition", "must-have", and repeated calls to action.
+- Do not repeat the title verbatim or stuff keywords.
+- Do not append hashtags to the description; hashtags are returned separately.
 
-1. Title:
-- Under 100 characters.
-- Engaging and SEO-friendly.
-- Describe the actual image.
-
-2. Description:
-- Under 750 characters.
-- Natural English.
-- Include relevant search keywords.
-- Explain the image clearly.
-
-3. Alt text:
+ALT TEXT:
 - Under 500 characters.
-- Accurately describe visible content.
-- Avoid keyword stuffing.
+- Describe only what is visibly present, in plain accessible language.
+- Do not add SEO phrases, marketing language, or assumptions about intended use.
 
-4. Hashtags:
-- Generate 8 to 12 relevant hashtags.
+HASHTAGS:
+- Return 0 to 3 highly relevant hashtags only.
 - Do not include the # symbol.
-- Use relevant Pinterest search terms.
+- Prefer specific, useful terms; return an empty array if hashtags add little value.
+- Never generate 8-12 generic hashtags.
 
-5. Topic keywords:
-- Generate 8 to 12 short, natural English search phrases.
-- These are suggestions for the user to search manually in Pinterest's Tagged Topics picker.
-- Prefer specific topics that accurately match the image.
-- Do not claim these are verified Pinterest topics or guaranteed selectable.
+TOPIC KEYWORDS:
+- Return 5 to 8 concise English search phrases that a user can try manually in Pinterest's Tagged Topics picker.
+- Prefer specific topics matching the image.
+- These are suggestions only, not verified Pinterest topics and not guaranteed selectable.
 
-Important:
-- Never invent brands or products.
-- Do not describe objects that are not visible.
-- Avoid generic or unrelated keywords.
-- Return the result in the requested JSON format.
+QUALITY RULES:
+- Never invent brands, products, materials, settings, or objects not visible or reasonably supported.
+- Distinguish the artwork's subject from the room or context where it might be displayed.
+- Avoid generic keywords that could describe almost any image.
+- Make each result specific to this particular image.
+- Return valid JSON matching the supplied schema.
 `;
 
     // Gemini API 요청
