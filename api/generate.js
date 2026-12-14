@@ -199,19 +199,27 @@ export default async function handler(req, res) {
           items: {
             type: "STRING"
           }
+        },
+        topic_keywords: {
+          type: "ARRAY",
+          items: {
+            type: "STRING"
+          }
         }
       },
       required: [
         "title",
         "description",
         "alt_text",
-        "hashtags"
+        "hashtags",
+        "topic_keywords"
       ],
       propertyOrdering: [
         "title",
         "description",
         "alt_text",
-        "hashtags"
+        "hashtags",
+        "topic_keywords"
       ]
     };
 
@@ -244,6 +252,12 @@ Requirements:
 - Generate 8 to 12 relevant hashtags.
 - Do not include the # symbol.
 - Use relevant Pinterest search terms.
+
+5. Topic keywords:
+- Generate 8 to 12 short, natural English search phrases.
+- These are suggestions for the user to search manually in Pinterest's Tagged Topics picker.
+- Prefer specific topics that accurately match the image.
+- Do not claim these are verified Pinterest topics or guaranteed selectable.
 
 Important:
 - Never invent brands or products.
@@ -326,6 +340,15 @@ Important:
       .map(tag =>
         String(tag).replace(/^#+/, "").trim()
       )
+      .filter(Boolean)
+      .slice(0, 15);
+
+    result.topic_keywords = (
+      Array.isArray(result.topic_keywords)
+        ? result.topic_keywords
+        : []
+    )
+      .map(keyword => String(keyword).trim())
       .filter(Boolean)
       .slice(0, 15);
 
