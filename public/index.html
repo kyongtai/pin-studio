@@ -53,6 +53,16 @@ button:disabled{opacity:.5;cursor:wait}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}
 .ai-label{display:flex;justify-content:space-between;align-items:center}
+details.panel{padding:0}
+details.panel>summary{list-style:none;cursor:pointer;padding:17px;font-size:15px;font-weight:700}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary:after{content:"＋";float:right;color:var(--muted)}
+details.panel[open]>summary:after{content:"－"}
+.account-content{padding:0 17px 17px}
+#connSummary{float:right;font-size:11px;font-weight:600;color:var(--accent)}
+#connSummary.disconnected{color:#8a3527}
+.board-row{margin:0 0 14px}
+
 .ai-label span{font-size:10px;color:var(--accent)}
 @media(max-width:520px){
   main{padding:17px 12px}.panel{padding:14px}
@@ -72,19 +82,17 @@ button:disabled{opacity:.5;cursor:wait}
 <h1>Pinterest 게시물 만들기</h1>
 <p class="sub">이미지를 올리면 AI가 게시물 정보를 자동으로 작성합니다.</p>
 
-<section class="panel">
-  <h2>01 · Pinterest 계정</h2>
-  <div id="conn" class="status">연결 상태 확인 중</div>
-  <div class="grid">
-    <button id="connect">Pinterest 계정 연결</button>
-    <button id="logout" class="light">연결 해제</button>
+<details class="panel" id="accountPanel" open>
+  <summary>01 · Pinterest 계정 <span id="connSummary">연결 상태 확인 중</span></summary>
+  <div class="account-content">
+    <div id="conn" class="status">연결 상태 확인 중</div>
+    <div class="grid">
+      <button id="connect">Pinterest 계정 연결</button>
+      <button id="logout" class="light">연결 해제</button>
+    </div>
+    <button id="reload" class="light">보드 목록 새로고침</button>
   </div>
-  <button id="reload" class="light">보드 목록 새로고침</button>
-  <label for="board">게시할 보드</label>
-  <select id="board">
-    <option value="">계정을 연결하세요</option>
-  </select>
-</section>
+</details>
 
 <section class="panel">
   <h2>02 · 이미지</h2>
@@ -100,6 +108,13 @@ button:disabled{opacity:.5;cursor:wait}
 
 <section class="panel">
   <h2>03 · AI 게시물 정보</h2>
+
+  <div class="board-row">
+    <label for="board">게시할 보드</label>
+    <select id="board">
+      <option value="">계정을 연결하세요</option>
+    </select>
+  </div>
 
   <div class="ai-label">
     <label for="title">Title</label>
@@ -190,6 +205,10 @@ async function status() {
       !d.connected
     );
 
+    $("connSummary").textContent = d.connected ? "연결됨" : "미연결";
+    $("connSummary").classList.toggle("disconnected", !d.connected);
+    $("accountPanel").open = !d.connected;
+
     if (d.connected) await boards();
 
   } catch {
@@ -255,6 +274,7 @@ $("connect").onclick = () => {
 $("logout").onclick = async () => {
   await fetch("/api/logout");
   $("board").innerHTML = '<option>계정을 연결하세요</option>';
+  $("accountPanel").open = true;
   status();
 };
 
